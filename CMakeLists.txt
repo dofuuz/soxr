@@ -146,7 +146,6 @@ check_function_exists (lrint HAVE_LRINT)
 check_include_files (fenv.h HAVE_FENV_H)
 check_include_files (stdbool.h HAVE_STDBOOL_H)
 check_include_files (stdint.h HAVE_STDINT_H)
-check_include_files (sys/auxv.h HAVE_GETAUXVAL)
 test_big_endian (HAVE_BIGENDIAN)
 
 
