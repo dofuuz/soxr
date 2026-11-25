@@ -3,9 +3,10 @@ https://github.com/dofuuz/soxr
 
 Summary of Changes:
 * Fix builds (CMake >= 4.0, AArch64, ppc64le, WebAssembly)
-* Enable optimization on AArch64 (over 2x speed-up)
+* Enable NEON optimization on ARM (over 2x speed-up)
 * Fix the periodic 0s bug in dithering
 * Make int16 output deterministic for reproducibility
+* Fix edge cases with extreme parameters and variable-rate ratio changes
 
 Detailed Patch Notes:
 https://dofuuz.github.io/dsp/2026/05/22/libsoxr-patch-notes.html

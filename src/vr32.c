@@ -372,6 +372,8 @@ static void vr_set_io_ratio(rate_t * p, double io_ratio, size_t slew_len)
     set_step(&p->current, io_ratio);
     if (p->default_io_ratio!=0) FRAC(p->current.at) = FRAC(p->current.step) >> 1;
     p->default_io_ratio = 0;
+    p->slew_len = 0, p->new_io_ratio = 0; /* Cancel any slew in progress. */
+    p->current.step_step.all = p->fadeout.step_step.all = 0;
   }
 }
 
@@ -490,6 +492,8 @@ static int vr_process(rate_t * p, size_t len)
             stage_preload(s);
             s->is_fast = false;
             do_input_stage(p, p->current.stage_num, stage_dif, p->current.stage_num);
+            occupancy0 = min(occupancy0, /* New stage may hold less. */
+                shiftl(max(0,stage_occupancy(s)), p->current.stage_num));
           }
           if (p->current.stage_num > 0 && stage_dif < 0) {
             int idone = INT(p->current.at);
