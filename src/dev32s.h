@@ -31,6 +31,11 @@ SIMD_INLINE(void) vStorSum(float * a, v4_t b) {
   v4_t t = vAdd(_mm_movehl_ps(b, b), b);
   _mm_store_ss(a, vAdd(t, _mm_shuffle_ps(t,t,1)));}
 
+#define HAVE_VSTOR_SUM4 1
+SIMD_INLINE(void) vStorSum4(float * a, v4_t s0, v4_t s1, v4_t s2, v4_t s3) {
+  _MM_TRANSPOSE4_PS(s0, s1, s2, s3);
+  _mm_storeu_ps(a, vAdd(vAdd(s2, s0), vAdd(s3, s1)));}
+
 #elif defined(__arm__) || defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64) || defined(_M_ARM64EC)
 
 #include <arm_neon.h>

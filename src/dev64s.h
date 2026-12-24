@@ -32,8 +32,19 @@
 typedef __m256d v4_t;
 
 SIMD_INLINE(void) vStorSum(double * a, v4_t b) {
-  b = _mm256_hadd_pd(b, _mm256_permute2f128_pd(b,b,1));
-  _mm_store_sd(a, _mm256_castpd256_pd128(_mm256_hadd_pd(b,b)));}
+  __m128d lo = _mm256_castpd256_pd128(b);
+  __m128d hi = _mm256_extractf128_pd(b, 1);
+  __m128d s01 = _mm_add_sd(lo, _mm_unpackhi_pd(lo, lo));
+  __m128d s23 = _mm_add_sd(hi, _mm_unpackhi_pd(hi, hi));
+  _mm_store_sd(a, _mm_add_sd(s01, s23));}
+
+#define HAVE_VSTOR_SUM4 1
+SIMD_INLINE(void) vStorSum4(double * a, v4_t s0, v4_t s1, v4_t s2, v4_t s3) {
+  v4_t t01 = _mm256_add_pd(_mm256_unpacklo_pd(s0, s1), _mm256_unpackhi_pd(s0, s1));
+  v4_t t23 = _mm256_add_pd(_mm256_unpacklo_pd(s2, s3), _mm256_unpackhi_pd(s2, s3));
+  v4_t lo = _mm256_permute2f128_pd(t01, t23, 0x20);
+  v4_t hi = _mm256_permute2f128_pd(t01, t23, 0x31);
+  _mm256_storeu_pd(a, _mm256_add_pd(lo, hi));}
 
 #endif
 
