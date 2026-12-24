@@ -544,29 +544,14 @@ static int vr_process(rate_t * p, size_t len)
           else
             --max_stage_num;
         }
-        if (p->mult != 1.f) {
-          int k;
-          for (k = 0; k < odone; ++k)
-            buf[k] *= p->mult;
-        }
         half_iir(&p->halfer, &output[odone0], buf, odone >>= 1);
       }
       else if (p->current.is_d) {
-        odone = poly_fir_d(&p->current, buf, olen << 1);
-        if (p->mult != 1.f) {
-          int k;
-          for (k = 0; k < odone; ++k)
-            buf[k] *= p->mult;
-        }
-        half_iir(&p->halfer, &output[odone0], buf, odone >>= 1);
+        odone = poly_fir_d(&p->current, buf, olen << 1) >> 1;
+        half_iir(&p->halfer, &output[odone0], buf, odone);
       }
       else {
         odone = poly_fir_u(&p->current, &output[odone0], olen);
-        if (p->mult != 1.f) {
-          int k;
-          for (k = 0; k < odone; ++k)
-            output[odone0 + k] *= p->mult;
-        }
         if (p->num_stages0)
           half_phase(&p->halfer, &output[odone0], odone);
       }
@@ -583,6 +568,11 @@ static int vr_process(rate_t * p, size_t len)
         INT(p->fadeout.at) -= shiftl(idone, from - p->fadeout.stage_num);
       for (i = from; i >= to; --i, idone <<= 1)
         fifo_read(&p->stages[i].fifo, idone, NULL);
+    }
+    if (p->mult != 1.f) {
+      int i;
+      for (i = 0; i < odone0; ++i)
+        output[i] *= p->mult;
     }
     fifo_trim_by(&p->output_fifo, olen0 - odone0);
     return odone0;
