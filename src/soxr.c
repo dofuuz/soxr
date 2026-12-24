@@ -846,7 +846,7 @@ soxr_error_t soxr_oneshot(
 soxr_error_t soxr_set_error(soxr_t p, soxr_error_t error)
 {
   if (!p) return "null pointer";
-  if (!p->error && p->error != error) return p->error;
+  if (p->error && p->error != error) return p->error;
   p->error = error;
   return 0;
 }

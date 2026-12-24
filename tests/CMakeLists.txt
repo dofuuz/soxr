@@ -60,3 +60,8 @@ if (NOT CMAKE_CROSSCOMPILING)
 endif ()
 
 add_test (1-delay-clear ${BIN}1-delay-clear)
+if (WITH_LSR_BINDINGS)
+  target_link_libraries (2-set-error ${PROJECT_NAME}-lsr)
+  target_compile_definitions (2-set-error PRIVATE TEST_LSR=1)
+endif ()
+add_test (2-set-error ${BIN}2-set-error)
