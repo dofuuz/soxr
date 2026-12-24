@@ -283,6 +283,7 @@ typedef struct {
   int num_stages0, num_stages, flushing;
   int fade_len, slew_len, xfade, stage_inc, switch_stage_num;
   double new_io_ratio, default_io_ratio;
+  float mult;
   stage_t * stages;
   fifo_t output_fifo;
   half_iir_t halfer;
@@ -311,11 +312,12 @@ static void vr_init(rate_t * p, double default_io_ratio, int num_stages, double 
   }
   fifo_create(&p->output_fifo, sizeof(float));
   p->default_io_ratio = default_io_ratio;
+  p->mult = (float)mult;
   if (fade_coefs[0]==0) {
     for (i = 0; i < iAL(fade_coefs); ++i)
       fade_coefs[i] = (float)(.5 * (1 + cos(M_PI * i / (AL(fade_coefs) - 1))));
-    prepare_coefs(poly_fir_coefs_u, POLY_FIR_LEN_U, PHASES0_U, PHASES_U, coefs0_u, mult);
-    prepare_coefs(poly_fir_coefs_d, POLY_FIR_LEN_D, PHASES0_D, PHASES_D, coefs0_d, mult *.5);
+    prepare_coefs(poly_fir_coefs_u, POLY_FIR_LEN_U, PHASES0_U, PHASES_U, coefs0_u, 1.);
+    prepare_coefs(poly_fir_coefs_d, POLY_FIR_LEN_D, PHASES0_D, PHASES_D, coefs0_d, .5);
   }
   assert(fade_coefs[0]);
 }
@@ -542,14 +544,29 @@ static int vr_process(rate_t * p, size_t len)
           else
             --max_stage_num;
         }
+        if (p->mult != 1.f) {
+          int k;
+          for (k = 0; k < odone; ++k)
+            buf[k] *= p->mult;
+        }
         half_iir(&p->halfer, &output[odone0], buf, odone >>= 1);
       }
       else if (p->current.is_d) {
-        odone = poly_fir_d(&p->current, buf, olen << 1) >> 1;
-        half_iir(&p->halfer, &output[odone0], buf, odone);
+        odone = poly_fir_d(&p->current, buf, olen << 1);
+        if (p->mult != 1.f) {
+          int k;
+          for (k = 0; k < odone; ++k)
+            buf[k] *= p->mult;
+        }
+        half_iir(&p->halfer, &output[odone0], buf, odone >>= 1);
       }
       else {
         odone = poly_fir_u(&p->current, &output[odone0], olen);
+        if (p->mult != 1.f) {
+          int k;
+          for (k = 0; k < odone; ++k)
+            output[odone0 + k] *= p->mult;
+        }
         if (p->num_stages0)
           half_phase(&p->halfer, &output[odone0], odone);
       }

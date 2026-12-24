@@ -60,3 +60,6 @@ if (NOT CMAKE_CROSSCOMPILING)
 endif ()
 
 add_test (1-delay-clear ${BIN}1-delay-clear)
+if (WITH_VR32)
+  add_test (2-vr32-scale ${BIN}2-vr32-scale)
+endif ()
