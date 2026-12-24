@@ -60,3 +60,6 @@ if (NOT CMAKE_CROSSCOMPILING)
 endif ()
 
 add_test (1-delay-clear ${BIN}1-delay-clear)
+if (WITH_CR64 OR WITH_CR64S)
+  add_test (3-half-fir-parity ${BIN}3-half-fir-parity)
+endif ()
