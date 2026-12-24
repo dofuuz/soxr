@@ -670,9 +670,11 @@ static size_t soxr_output_1ch(soxr_t p, unsigned i, soxr_buf_t dest, size_t len,
     resampler_flush(p->resamplers[i]);
   resampler_process(p->resamplers[i], len);
   src = resampler_output(p->resamplers[i], NULL, &len);
-  if (separated)
-    p->clips += (p->interleave)(p->io_spec.otype, &dest, &src,
-      len, 1, (p->io_spec.flags & SOXR_NO_DITHER)? 0 : &p->seed);
+  if (separated) {
+    if (dest)
+      p->clips += (p->interleave)(p->io_spec.otype, &dest, &src,
+        len, 1, (p->io_spec.flags & SOXR_NO_DITHER)? 0 : &p->seed);
+  }
   else p->channel_ptrs[i] = (void /* const */ *)src;
   return len;
 }
@@ -690,15 +692,17 @@ static size_t soxr_output_no_callback(soxr_t p, soxr_buf_t out, size_t len)
 #pragma omp parallel for
   for (i = 0; i < (int)p->num_channels; ++i) {
     size_t done1;
-    done1 = soxr_output_1ch(p, (unsigned)i, ((soxr_bufs_t)out)[i], len, separated);
+    done1 = soxr_output_1ch(p, (unsigned)i,
+        separated && out? ((soxr_bufs_t)out)[i] : NULL, len, separated);
     if (!i)
       done = done1;
   } else
 #endif
   for (u = 0; u < p->num_channels; ++u)
-    done = soxr_output_1ch(p, u, ((soxr_bufs_t)out)[u], len, separated);
+    done = soxr_output_1ch(p, u,
+        separated && out? ((soxr_bufs_t)out)[u] : NULL, len, separated);
 
-  if (!separated)
+  if (!separated && out)
     p->clips += (p->interleave)(p->io_spec.otype, &out, (sample_t const * const *)p->channel_ptrs,
         done, p->num_channels, (p->io_spec.flags & SOXR_NO_DITHER)? 0 : &p->seed);
   return done;
@@ -785,25 +789,31 @@ soxr_error_t soxr_process(soxr_t p,
   if (!out && !in)
     idone = ilen;
   else if (p->io_spec.itype & p->io_spec.otype & SOXR_SPLIT) { /* Both i & o */
+    if (p->error)
+      idone = 0;
+    else if (!out && olen)
+      p->error = "null output buffer pointer", idone = 0;
+    else {
 #if defined _OPENMP
     int i;
     if (!p->runtime_spec.num_threads && p->num_channels > 1)
 #pragma omp parallel for
     for (i = 0; i < (int)p->num_channels; ++i) {
       size_t done;
-      if (in)
+      if (in && ilen)
         soxr_input_1ch(p, (unsigned)i, ((soxr_cbufs_t)in)[i], ilen);
-      done = soxr_output_1ch(p, (unsigned)i, ((soxr_bufs_t)out)[i], olen, true);
+      done = soxr_output_1ch(p, (unsigned)i, out? ((soxr_bufs_t)out)[i] : NULL, olen, true);
       if (!i)
         odone = done;
     } else
 #endif
     for (u = 0; u < p->num_channels; ++u) {
-      if (in)
+      if (in && ilen)
         soxr_input_1ch(p, u, ((soxr_cbufs_t)in)[u], ilen);
-      odone = soxr_output_1ch(p, u, ((soxr_bufs_t)out)[u], olen, true);
+      odone = soxr_output_1ch(p, u, out? ((soxr_bufs_t)out)[u] : NULL, olen, true);
     }
     idone = ilen;
+    }
   }
   else {
     idone = ilen? soxr_input (p, in , ilen) : 0;
