@@ -283,6 +283,7 @@ typedef struct {
   int num_stages0, num_stages, flushing;
   int fade_len, slew_len, xfade, stage_inc, switch_stage_num;
   double new_io_ratio, default_io_ratio;
+  float mult;
   stage_t * stages;
   fifo_t output_fifo;
   half_iir_t halfer;
@@ -311,11 +312,12 @@ static void vr_init(rate_t * p, double default_io_ratio, int num_stages, double 
   }
   fifo_create(&p->output_fifo, sizeof(float));
   p->default_io_ratio = default_io_ratio;
+  p->mult = (float)mult;
   if (fade_coefs[0]==0) {
     for (i = 0; i < iAL(fade_coefs); ++i)
       fade_coefs[i] = (float)(.5 * (1 + cos(M_PI * i / (AL(fade_coefs) - 1))));
-    prepare_coefs(poly_fir_coefs_u, POLY_FIR_LEN_U, PHASES0_U, PHASES_U, coefs0_u, mult);
-    prepare_coefs(poly_fir_coefs_d, POLY_FIR_LEN_D, PHASES0_D, PHASES_D, coefs0_d, mult *.5);
+    prepare_coefs(poly_fir_coefs_u, POLY_FIR_LEN_U, PHASES0_U, PHASES_U, coefs0_u, 1.);
+    prepare_coefs(poly_fir_coefs_d, POLY_FIR_LEN_D, PHASES0_D, PHASES_D, coefs0_d, .5);
   }
   assert(fade_coefs[0]);
 }
@@ -566,6 +568,11 @@ static int vr_process(rate_t * p, size_t len)
         INT(p->fadeout.at) -= shiftl(idone, from - p->fadeout.stage_num);
       for (i = from; i >= to; --i, idone <<= 1)
         fifo_read(&p->stages[i].fifo, idone, NULL);
+    }
+    if (p->mult != 1.f) {
+      int i;
+      for (i = 0; i < odone0; ++i)
+        output[i] *= p->mult;
     }
     fifo_trim_by(&p->output_fifo, olen0 - odone0);
     return odone0;
