@@ -138,7 +138,7 @@ static size_t LSX_RINT_CLIP_2(void * * dest0, FLOATX const * const * srcs,
   }
 #endif
   SAVE_SEED;
-  *dest0 = dest + stride * (n - 1);
+  *dest0 = (RINT_T *)*dest0 + stride * n;
   return clips;
 }
 #undef _
