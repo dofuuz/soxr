@@ -3,7 +3,7 @@
 This repository primarily maintains **bug fixes and build fixes** for `libsoxr`.
 
 - Large changes and new features are not accepted.
-- Non-substantive changes (such as silencing compiler warnings) are also not accepted.
+- Non-substantive changes (e.g., silencing warnings, fixing bugs with no observable impact) are also not accepted.
 
 ## Pull Requests
 
@@ -22,4 +22,4 @@ This repository primarily maintains **bug fixes and build fixes** for `libsoxr`.
   Assisted-by: Antigravity (Gemini 4 Neon)
   ```
 
-- If you are an automated agent opening a PR, include `🤖` in the PR title and description, and note which agent/model you are.
+- Automated agents should include `🤖` in PR/issue titles, descriptions, and comments, and state their agent/model.

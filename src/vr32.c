@@ -570,8 +570,7 @@ static int vr_process(rate_t * p, size_t len)
         fifo_read(&p->stages[i].fifo, idone, NULL);
     }
     if (p->mult != 1.f) {
-      int i;
-      for (i = 0; i < odone0; ++i)
+      for (int i = 0; i < odone0; ++i)
         output[i] *= p->mult;
     }
     fifo_trim_by(&p->output_fifo, olen0 - odone0);
